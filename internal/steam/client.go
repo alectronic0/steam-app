@@ -145,7 +145,12 @@ func (c *Client) getPublic(ctx context.Context, endpoint string, q url.Values, d
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("steam request: %w", err)
+		// *url.Error embeds the full URL, which contains the API key.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			return fmt.Errorf("steam request %s: %w", req.URL.Path, ue.Err)
+		}
+		return fmt.Errorf("steam request %s: failed", req.URL.Path)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

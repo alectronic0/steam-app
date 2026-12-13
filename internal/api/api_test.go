@@ -83,3 +83,13 @@ func TestServesUI(t *testing.T) {
 	assert.Equal(t, 200, rec.Code)
 	assert.Equal(t, "ui", rec.Body.String())
 }
+
+func TestCompareDeduplicatesInputs(t *testing.T) {
+	h := New(fakeSteam{}, cache.Noop{}, fstest.MapFS{})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/compare?u=alice&u=Alice&u=bob", nil))
+	require.Equal(t, 200, rec.Code)
+	var res compareResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &res))
+	assert.Len(t, res.Users, 2)
+}

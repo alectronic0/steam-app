@@ -1,9 +1,11 @@
 package steam
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseInput(t *testing.T) {
@@ -25,4 +27,12 @@ func TestParseInput(t *testing.T) {
 			assert.Equal(t, tc.wantVanity, vanity)
 		})
 	}
+}
+
+func TestRequestErrorHidesKey(t *testing.T) {
+	c := New("SECRETKEY")
+	c.apiURL = "http://127.0.0.1:1"
+	_, err := c.OwnedGames(context.Background(), "1")
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "SECRETKEY")
 }

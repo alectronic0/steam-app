@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -20,7 +21,7 @@ import (
 
 const (
 	maxUsers          = 8
-	maxCategoryLookup = 200
+	maxCategoryLookup = 100
 )
 
 type Steam interface {
@@ -59,7 +60,7 @@ type compareResponse struct {
 }
 
 func (s *Server) compare(w http.ResponseWriter, r *http.Request) {
-	inputs := r.URL.Query()["u"]
+	inputs := unique(r.URL.Query()["u"])
 	if len(inputs) < 2 {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "give at least 2 users (?u=a&u=b)"})
 		return
@@ -170,6 +171,23 @@ func (s *Server) attachCategories(ctx context.Context, games []compare.SharedGam
 		})
 	}
 	_ = g.Wait()
+}
+
+func unique(in []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, s := range in {
+		key := strings.ToLower(strings.TrimSpace(s))
+		if key == "" {
+			continue
+		}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, s)
+	}
+	return out
 }
 
 func userError(err error) string {
