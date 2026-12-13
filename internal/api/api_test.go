@@ -93,3 +93,15 @@ func TestCompareDeduplicatesInputs(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &res))
 	assert.Len(t, res.Users, 2)
 }
+
+func TestCompareRateLimited(t *testing.T) {
+	h := New(fakeSteam{}, cache.Noop{}, fstest.MapFS{})
+	codes := map[int]int{}
+	for range 12 {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/compare?u=alice&u=bob", nil))
+		codes[rec.Code]++
+	}
+	assert.Equal(t, 10, codes[http.StatusOK])
+	assert.Equal(t, 2, codes[http.StatusTooManyRequests])
+}

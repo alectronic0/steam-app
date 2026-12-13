@@ -39,7 +39,7 @@ type Server struct {
 func New(s Steam, c cache.Cache, ui fs.FS) http.Handler {
 	srv := &Server{steam: s, cache: c}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/compare", srv.compare)
+	mux.HandleFunc("GET /api/compare", newLimiter(6*time.Second, 10).wrap(srv.compare))
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
