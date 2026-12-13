@@ -132,3 +132,32 @@ func TestLimiterSweepKeepsActiveClients(t *testing.T) {
 	_, idleKept := l.clients["idle"]
 	assert.False(t, idleKept)
 }
+
+func TestClientIP(t *testing.T) {
+	tests := map[string]struct {
+		remote string
+		want   string
+	}{
+		"ipv4":          {remote: "1.2.3.4:5000", want: "1.2.3.4"},
+		"ipv6 grouped":  {remote: "[2001:db8:1:2:aaaa::1]:443", want: "2001:db8:1:2::/64"},
+		"ipv6 same /64": {remote: "[2001:db8:1:2:ffff::9]:443", want: "2001:db8:1:2::/64"},
+		"unparseable":   {remote: "garbage", want: "garbage"},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			r := httptest.NewRequest(http.MethodGet, "/", nil)
+			r.RemoteAddr = tc.remote
+			assert.Equal(t, tc.want, clientIP(r))
+		})
+	}
+}
+
+func TestLimiterFailsClosedWhenFull(t *testing.T) {
+	l := newLimiter(time.Second, 1)
+	now := time.Now()
+	for i := range maxClients {
+		l.clients[strconv.Itoa(i)] = &client{lastSeen: now}
+	}
+	l.lastSweep = now
+	assert.False(t, l.allow("new", now))
+}
