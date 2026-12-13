@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -104,4 +106,29 @@ func TestCompareRateLimited(t *testing.T) {
 	}
 	assert.Equal(t, 10, codes[http.StatusOK])
 	assert.Equal(t, 2, codes[http.StatusTooManyRequests])
+}
+
+func TestRateLimitIgnoresForwardedFor(t *testing.T) {
+	h := New(fakeSteam{}, cache.Noop{}, fstest.MapFS{})
+	last := 0
+	for i := range 12 {
+		req := httptest.NewRequest(http.MethodGet, "/api/compare?u=alice&u=bob", nil)
+		req.Header.Set("X-Forwarded-For", "10.0.0."+strconv.Itoa(i))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		last = rec.Code
+	}
+	assert.Equal(t, http.StatusTooManyRequests, last)
+}
+
+func TestLimiterSweepKeepsActiveClients(t *testing.T) {
+	l := newLimiter(time.Hour, 1)
+	start := time.Now()
+	require.True(t, l.allow("active", start))
+	require.True(t, l.allow("idle", start))
+	later := start.Add(idleAfter + 2*time.Minute)
+	l.clients["active"].lastSeen = later.Add(-time.Minute)
+	assert.False(t, l.allow("active", later), "active client must stay limited")
+	_, idleKept := l.clients["idle"]
+	assert.False(t, idleKept)
 }

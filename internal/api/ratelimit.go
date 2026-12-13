@@ -3,28 +3,35 @@ package api
 import (
 	"net"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
 	"golang.org/x/time/rate"
 )
 
+const idleAfter = 10 * time.Minute
+
+type client struct {
+	lim      *rate.Limiter
+	lastSeen time.Time
+}
+
 // limiter allows each client IP a small burst of compares, then a steady trickle.
 type limiter struct {
-	mu      sync.Mutex
-	clients map[string]*rate.Limiter
-	every   time.Duration
-	burst   int
+	mu        sync.Mutex
+	clients   map[string]*client
+	every     time.Duration
+	burst     int
+	lastSweep time.Time
 }
 
 func newLimiter(every time.Duration, burst int) *limiter {
-	return &limiter{clients: map[string]*rate.Limiter{}, every: every, burst: burst}
+	return &limiter{clients: map[string]*client{}, every: every, burst: burst}
 }
 
 func (l *limiter) wrap(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !l.allow(clientIP(r)) {
+		if !l.allow(clientIP(r), time.Now()) {
 			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many requests, try again in a minute"})
 			return
 		}
@@ -32,25 +39,35 @@ func (l *limiter) wrap(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-func (l *limiter) allow(ip string) bool {
+func (l *limiter) allow(ip string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if len(l.clients) > 10000 {
-		l.clients = map[string]*rate.Limiter{} // crude bound on memory
-	}
-	lim, ok := l.clients[ip]
+	l.sweep(now)
+	c, ok := l.clients[ip]
 	if !ok {
-		lim = rate.NewLimiter(rate.Every(l.every), l.burst)
-		l.clients[ip] = lim
+		c = &client{lim: rate.NewLimiter(rate.Every(l.every), l.burst)}
+		l.clients[ip] = c
 	}
-	return lim.Allow()
+	c.lastSeen = now
+	return c.lim.AllowN(now, 1)
 }
 
-// clientIP uses the first X-Forwarded-For hop (set by Lambda URLs and proxies), else RemoteAddr.
-func clientIP(r *http.Request) string {
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		return strings.TrimSpace(strings.Split(fwd, ",")[0])
+// sweep drops only idle clients; an idle client's bucket would be full again anyway.
+func (l *limiter) sweep(now time.Time) {
+	if now.Sub(l.lastSweep) < time.Minute {
+		return
 	}
+	l.lastSweep = now
+	for ip, c := range l.clients {
+		if now.Sub(c.lastSeen) > idleAfter {
+			delete(l.clients, ip)
+		}
+	}
+}
+
+// clientIP uses RemoteAddr only: X-Forwarded-For is client-controlled. Under a Lambda
+// Function URL the adapter sets RemoteAddr from requestContext.http.sourceIp.
+func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
