@@ -1,37 +1,19 @@
-# Build stage
-FROM oven/bun:1 AS builder
+FROM node:22-alpine AS ui
+WORKDIR /src
+COPY package.json package-lock.json* ./
+RUN npm ci --no-audit --no-fund
+COPY web ./web
+RUN npm run build
 
-WORKDIR /app
-
-# Copy package files
-COPY package.json bun.lockb* ./
-
-# Install dependencies
-RUN bun install --production
-
-# Copy source code
+FROM golang:1.26-alpine AS api
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
+COPY --from=ui /src/web/dist ./web/dist
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /server ./cmd/server
 
-# Build React app
-RUN bun run build-client
-
-# Production stage
-FROM node:20-alpine
-
-WORKDIR /app
-
-# Copy built assets and dependencies from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/src/server.ts ./src/server.ts
-
-# Expose port
-EXPOSE 3000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
-
-# Start server using Bun (or Node if needed)
-CMD ["node", "src/server.ts"]
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=api /server /server
+EXPOSE 8080
+ENTRYPOINT ["/server"]

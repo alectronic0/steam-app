@@ -5,7 +5,8 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   min-height: 100vh;
   padding: 20px;
@@ -50,7 +51,7 @@ header p {
   flex-wrap: wrap;
 }
 
-input[type="text"] {
+input[type='text'] {
   flex: 1;
   min-width: 200px;
   padding: 12px 15px;
@@ -60,7 +61,7 @@ input[type="text"] {
   transition: border-color 0.2s;
 }
 
-input[type="text"]:focus {
+input[type='text']:focus {
   outline: none;
   border-color: #667eea;
 }
@@ -74,7 +75,9 @@ button {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 button:hover:not(:disabled) {
@@ -140,7 +143,7 @@ button:disabled {
   font-size: 1rem;
 }
 
-.filters input[type="checkbox"] {
+.filters input[type='checkbox'] {
   width: 20px;
   height: 20px;
   cursor: pointer;
@@ -167,7 +170,9 @@ button:disabled {
   border-radius: 8px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .game-card:hover {
@@ -215,11 +220,52 @@ button:disabled {
     flex-direction: column;
   }
 
-  input[type="text"] {
+  input[type='text'] {
     min-width: 100%;
   }
 
   .games-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.name-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.name-row input {
+  flex: 1;
+}
+.remove,
+.secondary {
+  background: transparent;
+  border: 1px solid currentColor;
+}
+.user-card img {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.user-card.failed {
+  opacity: 0.6;
+}
+.filters {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.filters select {
+  margin-left: 0.5rem;
+}
+.game-card {
+  color: inherit;
+  text-decoration: none;
+}
+.game-card img {
+  width: 100%;
+  border-radius: 4px;
+}
+.game-card .owners {
+  font-size: 0.85em;
+  opacity: 0.8;
 }

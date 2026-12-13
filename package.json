@@ -4,19 +4,15 @@
   "description": "Steam library comparison app - find games to play together",
   "type": "module",
   "scripts": {
-    "dev": "bun run --hot src/index.tsx",
-    "build": "bun run build-client",
-    "build-client": "esbuild src/index.tsx --bundle --outfile=dist/bundle.js --loader:.css=text",
-    "start": "bun src/server.ts",
+    "build": "esbuild web/src/index.tsx --bundle --minify --outfile=web/dist/bundle.js && cp web/index.html web/dist/index.html",
     "type-check": "tsc --noEmit",
     "test": "jest --coverage",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage --maxWorkers=2",
-    "lint": "eslint src --ext .ts,.tsx",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "format": "prettier --write src",
-    "format:check": "prettier --check src",
-    "security:audit": "npm audit --production"
+    "lint": "eslint web/src --ext .ts,.tsx",
+    "lint:fix": "eslint web/src --ext .ts,.tsx --fix",
+    "format": "prettier --write web/src",
+    "format:check": "prettier --check web/src"
   },
   "dependencies": {
     "react": "^18.2.0",
@@ -26,7 +22,6 @@
     "@testing-library/jest-dom": "^6.1.0",
     "@testing-library/react": "^14.1.0",
     "@testing-library/user-event": "^14.5.0",
-    "@types/bun": "latest",
     "@types/jest": "^29.5.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
@@ -40,7 +35,8 @@
     "jest-environment-jsdom": "^29.7.0",
     "prettier": "^3.0.0",
     "ts-jest": "^29.1.0",
-    "typescript": "^5.3.0"
+    "typescript": "^5.3.0",
+    "identity-obj-proxy": "^3.0.0"
   },
   "peerDependencies": {
     "typescript": "^5.3.0"

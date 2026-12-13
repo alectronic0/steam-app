@@ -89,7 +89,11 @@ out
 
 # Nuxt.js build / generate output
 .nuxt
-dist
+web/dist/*
+!web/dist/.gitkeep
+bootstrap
+lambda.zip
+bin/
 
 # Gatsby files
 .cache/

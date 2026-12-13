@@ -1,19 +1,14 @@
-version: '3.8'
-
 services:
-  steam-app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: steam-app
+  app:
+    build: .
     ports:
-      - "3000:3000"
+      - "8080:8080"
     environment:
-      - API_URL=http://localhost:8080
-      - NODE_ENV=production
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
-      interval: 30s
-      timeout: 10s
-      start_period: 5s
-      retries: 3
+      - STEAM_API_KEY=${STEAM_API_KEY}
+      - REDIS_URL=${REDIS_URL:-}
+
+  # Optional cache: REDIS_URL=redis://redis:6379 docker compose --profile redis up
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
